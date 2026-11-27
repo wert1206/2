@@ -49,6 +49,37 @@ bash <(curl -Ls https://raw.githubusercontent.com/wert1206/2/main/install.sh) 0.
 
 > 注意：安装脚本是从本仓库的 Releases 下载安装包的，用之前先确保仓库里已经有对应版本的 release。
 
+**网络不好装不上怎么办（国内服务器常见）**
+
+安装脚本已经内置兜底：优先直连 GitHub，失败后自动改用 `ghproxy.net` / `gh-proxy.com` 两个镜像重试，版本号也不再依赖 `api.github.com`（改用 releases 跳转解析，不会撞 API 限流）。
+
+- 如果连 `raw.githubusercontent.com` 本身都打不开，就用镜像地址执行：
+
+```bash
+bash <(curl -Ls https://ghproxy.net/https://raw.githubusercontent.com/wert1206/2/main/install.sh)
+```
+
+- 想换成自己的加速地址：
+
+```bash
+export XUI_GH_MIRROR="https://你的加速前缀/"
+bash <(curl -Ls https://raw.githubusercontent.com/wert1206/2/main/install.sh)
+```
+
+- 镜像也失败时，手动安装：下载 Release 里的 `x-ui-linux-$(arch).tar.gz` 传到服务器，执行
+
+```bash
+mkdir -p /usr/local && tar -zxf x-ui-linux-amd64.tar.gz -C /usr/local
+cd /usr/local/x-ui && chmod +x x-ui bin/xray-linux-amd64
+cp x-ui.service /etc/systemd/system/ && systemctl daemon-reload && systemctl enable --now x-ui
+```
+
+- 指定版本安装（跳过“检测最新版本”这一步）：
+
+```bash
+bash <(curl -Ls https://raw.githubusercontent.com/wert1206/2/main/install.sh) 0.3.4.5
+```
+
 # 自己发版
 
 安装包不用手工拼，仓库里已经准备好自动化流程，两种方式任选：

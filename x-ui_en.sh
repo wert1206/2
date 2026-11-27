@@ -5,6 +5,26 @@ green='\033[0;32m'
 yellow='\033[0;33m'
 plain='\033[0m'
 
+# ---- GitHub 下载兜底：直连失败自动切镜像 ----
+# 自定义镜像前缀：export XUI_GH_MIRROR="https://your-proxy/"（留空则只用官方地址）
+XUI_GH_MIRRORS="${XUI_GH_MIRROR-https://ghproxy.net/,https://gh-proxy.com/}"
+
+gh_mirror_url() { # $1=前缀(可为空) $2=原始地址
+    if [ -n "$1" ]; then printf '%s%s' "$1" "$2"; else printf '%s' "$2"; fi
+}
+
+gh_download() { # $1=原始地址 $2=保存路径；逐个前缀尝试
+    local url="$1" out="$2" pref
+    for pref in "" ${XUI_GH_MIRRORS//,/ }; do
+        if wget -q --no-check-certificate -T 30 -t 1 -O "$out" "$(gh_mirror_url "$pref" "$url")" && [ -s "$out" ]; then
+            return 0
+        fi
+    done
+    rm -f "$out"
+    return 1
+}
+
+
 #consts for log check and clear,unit:M
 declare -r DEFAULT_LOG_FILE_DELETE_TRIGGER=35
 
@@ -104,7 +124,13 @@ before_show_menu() {
 }
 
 install() {
-    bash <(curl -Ls https://raw.githubusercontent.com/wert1206/2/main/install_en.sh)
+    local script=/tmp/x-ui-install.sh
+    if ! gh_download "https://raw.githubusercontent.com/wert1206/2/main/install_en.sh" "$script"; then
+        echo -e "${red}下载安装脚本失败，请检查本机能否连接 Github${plain}"
+        [[ $# == 0 ]] && before_show_menu
+        return 1
+    fi
+    bash "$script"
     if [[ $? == 0 ]]; then
         if [[ $# == 0 ]]; then
             start
@@ -123,7 +149,12 @@ update() {
         fi
         return 0
     fi
-    bash <(curl -Ls https://raw.githubusercontent.com/wert1206/2/main/install_en.sh)
+    local script=/tmp/x-ui-install.sh
+    if ! gh_download "https://raw.githubusercontent.com/wert1206/2/main/install_en.sh" "$script"; then
+        LOGE "下载安装脚本失败，请检查本机能否连接 Github"
+        return 1
+    fi
+    bash "$script"
     if [[ $? == 0 ]]; then
         LOGI "upgrade finished,restart completed"
         exit 0
@@ -312,8 +343,7 @@ install_bbr() {
 }
 
 update_shell() {
-    wget -O /usr/bin/x-ui -N --no-check-certificate https://github.com/wert1206/2/raw/main/x-ui_en.sh
-    if [[ $? != 0 ]]; then
+    if ! gh_download "https://github.com/wert1206/2/raw/main/x-ui_en.sh" /usr/bin/x-ui; then
         echo ""
         LOGE "update shell script failed,please check whether your server can access github"
         before_show_menu

@@ -5,6 +5,38 @@ green='\033[0;32m'
 yellow='\033[0;33m'
 plain='\033[0m'
 
+# ---- GitHub 下载兜底：直连失败自动切镜像 ----
+# 自定义镜像前缀：export XUI_GH_MIRROR="https://your-proxy/"（留空则只用官方地址）
+XUI_GH_MIRRORS="${XUI_GH_MIRROR-https://ghproxy.net/,https://gh-proxy.com/}"
+
+gh_mirror_url() { # $1=前缀(可为空) $2=原始地址
+    if [ -n "$1" ]; then printf '%s%s' "$1" "$2"; else printf '%s' "$2"; fi
+}
+
+gh_download() { # $1=原始地址 $2=保存路径；逐个前缀尝试
+    local url="$1" out="$2" pref
+    for pref in "" ${XUI_GH_MIRRORS//,/ }; do
+        if wget -q --no-check-certificate -T 30 -t 1 -O "$out" "$(gh_mirror_url "$pref" "$url")" && [ -s "$out" ]; then
+            return 0
+        fi
+    done
+    rm -f "$out"
+    return 1
+}
+
+gh_latest_tag() { # 取最新版本号，失败输出空
+    local v=""
+    v=$(curl -Lsk --max-time 20 -o /dev/null -w '%{url_effective}' "https://github.com/wert1206/2/releases/latest" 2>/dev/null | sed -n 's|.*/releases/tag/||p')
+    if [ -z "$v" ]; then
+        v=$(curl -Lsk --max-time 20 "https://api.github.com/repos/wert1206/2/releases/latest" 2>/dev/null | grep '"tag_name":' | sed -E 's/.*"([^"]+)".*/\1/')
+    fi
+    if [ -z "$v" ]; then
+        v=$(curl -Lsk --max-time 20 "https://gh-proxy.com/https://api.github.com/repos/wert1206/2/releases/latest" 2>/dev/null | grep '"tag_name":' | sed -E 's/.*"([^"]+)".*/\1/')
+    fi
+    printf '%s' "$v"
+}
+
+
 cur_dir=$(pwd)
 
 # check root
@@ -121,24 +153,22 @@ install_x-ui() {
     cd /usr/local/
 
     if [ $# == 0 ]; then
-        last_version=$(curl -Ls "https://api.github.com/repos/wert1206/2/releases/latest" | grep '"tag_name":' | sed -E 's/.*"([^"]+)".*/\1/')
+        last_version=$(gh_latest_tag)
         if [[ ! -n "$last_version" ]]; then
-            echo -e "${red}refresh x-ui version failed,it may due to Github API restriction,please try it later${plain}"
+            echo -e "${red}fetch latest x-ui version failed(network blocked or API rate limited),please re-run with a version number, e.g.${plain}"
+            echo -e "${yellow}bash <(curl -Ls https://raw.githubusercontent.com/wert1206/2/main/install_en.sh) 0.3.4.5${plain}"
             exit 1
         fi
         echo -e "get x-ui latest version succeed:${last_version},begin to install..."
-        wget -N --no-check-certificate -O /usr/local/x-ui-linux-${arch}-english.tar.gz https://github.com/wert1206/2/releases/download/${last_version}/x-ui-linux-${arch}-english.tar.gz
-        if [[ $? -ne 0 ]]; then
-            echo -e "${red}dowanload x-ui failed,please be sure that your server can access Github{plain}"
+        if ! gh_download "https://github.com/wert1206/2/releases/download/${last_version}/x-ui-linux-${arch}-english.tar.gz" "/usr/local/x-ui-linux-${arch}-english.tar.gz"; then
+            echo -e "${red}download x-ui failed(tried direct and mirrors),please check your network{plain}"
             exit 1
         fi
     else
         last_version=$1
-        url="https://github.com/wert1206/2/releases/download/${last_version}/x-ui-linux-${arch}-english.tar.gz"
         echo -e "begin to install x-ui v$1 ..."
-        wget -N --no-check-certificate -O /usr/local/x-ui-linux-${arch}-english.tar.gz ${url}
-        if [[ $? -ne 0 ]]; then
-            echo -e "${red}dowanload x-ui v$1 failed,please check the verison exists${plain}"
+        if ! gh_download "https://github.com/wert1206/2/releases/download/${last_version}/x-ui-linux-${arch}-english.tar.gz" "/usr/local/x-ui-linux-${arch}-english.tar.gz"; then
+            echo -e "${red}download x-ui v$1 failed,please check the version exists and network works${plain}"
             exit 1
         fi
     fi
@@ -152,7 +182,9 @@ install_x-ui() {
     cd x-ui
     chmod +x x-ui bin/xray-linux-${arch}
     cp -f x-ui.service /etc/systemd/system/
-    wget --no-check-certificate -O /usr/bin/x-ui https://raw.githubusercontent.com/wert1206/2/main/x-ui_en.sh
+    if ! gh_download "https://raw.githubusercontent.com/wert1206/2/main/x-ui_en.sh" /usr/bin/x-ui; then
+        echo -e "${yellow}warning: download x-ui control script failed, please retry later${plain}"
+    fi
     chmod +x /usr/local/x-ui/x-ui_en.sh
     chmod +x /usr/bin/x-ui
     config_after_install

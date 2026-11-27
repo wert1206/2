@@ -5,6 +5,38 @@ green='\033[0;32m'
 yellow='\033[0;33m'
 plain='\033[0m'
 
+# ---- GitHub 下载兜底：直连失败自动切镜像 ----
+# 自定义镜像前缀：export XUI_GH_MIRROR="https://your-proxy/"（留空则只用官方地址）
+XUI_GH_MIRRORS="${XUI_GH_MIRROR-https://ghproxy.net/,https://gh-proxy.com/}"
+
+gh_mirror_url() { # $1=前缀(可为空) $2=原始地址
+    if [ -n "$1" ]; then printf '%s%s' "$1" "$2"; else printf '%s' "$2"; fi
+}
+
+gh_download() { # $1=原始地址 $2=保存路径；逐个前缀尝试
+    local url="$1" out="$2" pref
+    for pref in "" ${XUI_GH_MIRRORS//,/ }; do
+        if wget -q --no-check-certificate -T 30 -t 1 -O "$out" "$(gh_mirror_url "$pref" "$url")" && [ -s "$out" ]; then
+            return 0
+        fi
+    done
+    rm -f "$out"
+    return 1
+}
+
+gh_latest_tag() { # 取最新版本号，失败输出空
+    local v=""
+    v=$(curl -Lsk --max-time 20 -o /dev/null -w '%{url_effective}' "https://github.com/wert1206/2/releases/latest" 2>/dev/null | sed -n 's|.*/releases/tag/||p')
+    if [ -z "$v" ]; then
+        v=$(curl -Lsk --max-time 20 "https://api.github.com/repos/wert1206/2/releases/latest" 2>/dev/null | grep '"tag_name":' | sed -E 's/.*"([^"]+)".*/\1/')
+    fi
+    if [ -z "$v" ]; then
+        v=$(curl -Lsk --max-time 20 "https://gh-proxy.com/https://api.github.com/repos/wert1206/2/releases/latest" 2>/dev/null | grep '"tag_name":' | sed -E 's/.*"([^"]+)".*/\1/')
+    fi
+    printf '%s' "$v"
+}
+
+
 cur_dir=$(pwd)
 
 # check root
@@ -121,24 +153,22 @@ install_x-ui() {
     cd /usr/local/
 
     if [ $# == 0 ]; then
-        last_version=$(curl -Lsk "https://api.github.com/repos/wert1206/2/releases/latest" | grep '"tag_name":' | sed -E 's/.*"([^"]+)".*/\1/')
+        last_version=$(gh_latest_tag)
         if [[ ! -n "$last_version" ]]; then
-            echo -e "${red}检测 x-ui 版本失败，可能是超出 Github API 限制，请稍后再试，或手动指定 x-ui 版本安装${plain}"
+            echo -e "${red}获取 x-ui 最新版本失败(可能网络被墙或 API 限流)，请手动指定版本号安装，例如：${plain}"
+            echo -e "${yellow}bash <(curl -Ls https://raw.githubusercontent.com/wert1206/2/main/install.sh) 0.3.4.5${plain}"
             exit 1
         fi
         echo -e "检测到 x-ui 最新版本：${last_version}，开始安装"
-        wget -N --no-check-certificate -O /usr/local/x-ui-linux-${arch}.tar.gz https://github.com/wert1206/2/releases/download/${last_version}/x-ui-linux-${arch}.tar.gz
-        if [[ $? -ne 0 ]]; then
-            echo -e "${red}下载 x-ui 失败，请确保你的服务器能够下载 Github 的文件${plain}"
+        if ! gh_download "https://github.com/wert1206/2/releases/download/${last_version}/x-ui-linux-${arch}.tar.gz" "/usr/local/x-ui-linux-${arch}.tar.gz"; then
+            echo -e "${red}下载 x-ui 失败(直连与镜像都没成功)，请检查服务器网络，或手动下载安装包后自行安装${plain}"
             exit 1
         fi
     else
         last_version=$1
-        url="https://github.com/wert1206/2/releases/download/${last_version}/x-ui-linux-${arch}.tar.gz"
         echo -e "开始安装 x-ui v$1"
-        wget -N --no-check-certificate -O /usr/local/x-ui-linux-${arch}.tar.gz ${url}
-        if [[ $? -ne 0 ]]; then
-            echo -e "${red}下载 x-ui v$1 失败，请确保此版本存在${plain}"
+        if ! gh_download "https://github.com/wert1206/2/releases/download/${last_version}/x-ui-linux-${arch}.tar.gz" "/usr/local/x-ui-linux-${arch}.tar.gz"; then
+            echo -e "${red}下载 x-ui v$1 失败，请确认该版本存在且网络可用${plain}"
             exit 1
         fi
     fi
@@ -152,7 +182,9 @@ install_x-ui() {
     cd x-ui
     chmod +x x-ui bin/xray-linux-${arch}
     cp -f x-ui.service /etc/systemd/system/
-    wget --no-check-certificate -O /usr/bin/x-ui https://raw.githubusercontent.com/wert1206/2/main/x-ui.sh
+    if ! gh_download "https://raw.githubusercontent.com/wert1206/2/main/x-ui.sh" /usr/bin/x-ui; then
+        echo -e "${yellow}警告：x-ui 管理脚本下载失败，可稍后重新执行一次或手动覆盖${plain}"
+    fi
     chmod +x /usr/local/x-ui/x-ui.sh
     chmod +x /usr/bin/x-ui
     config_after_install
