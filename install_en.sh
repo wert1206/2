@@ -28,6 +28,9 @@ gh_latest_tag() { # 取最新版本号，失败输出空
     local v=""
     v=$(curl -Lsk --max-time 20 -o /dev/null -w '%{url_effective}' "https://github.com/wert1206/2/releases/latest" 2>/dev/null | sed -n 's|.*/releases/tag/||p')
     if [ -z "$v" ]; then
+        v=$(curl -Lsk --max-time 25 -o /dev/null -w '%{url_effective}' "https://ghproxy.net/https://github.com/wert1206/2/releases/latest" 2>/dev/null | sed -n 's|.*/releases/tag/||p')
+    fi
+    if [ -z "$v" ]; then
         v=$(curl -Lsk --max-time 20 "https://api.github.com/repos/wert1206/2/releases/latest" 2>/dev/null | grep '"tag_name":' | sed -E 's/.*"([^"]+)".*/\1/')
     fi
     if [ -z "$v" ]; then
