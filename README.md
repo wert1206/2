@@ -44,7 +44,7 @@ bash <(curl -Ls https://raw.githubusercontent.com/wert1206/2/main/install_en.sh)
 ```
 如需安装指定的版本,可以在上述命令中指定版本号,如指定版本为`0.3.4.4`,安装命令如下：    
 ```
-bash <(curl -Ls https://raw.githubusercontent.com/wert1206/2/main/install.sh) 0.3.4.4   
+bash <(curl -Ls https://raw.githubusercontent.com/wert1206/2/main/install.sh) 0.3.4.5   
 ```
 
 > 注意：安装脚本是从本仓库的 Releases 下载安装包的，用之前先确保仓库里已经有对应版本的 release。
