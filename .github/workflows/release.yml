@@ -1,0 +1,112 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "0.*"
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "版本号(tag)，例如 0.3.4.4；留空则只构建产物不发布"
+        required: false
+        default: ""
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build-and-release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: "1.18"
+
+      - name: Install cross compiler for arm64
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq gcc-aarch64-linux-gnu
+          aarch64-linux-gnu-gcc --version | head -1
+
+      - name: Resolve version
+        id: ver
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ -n "${{ inputs.version }}" ]; then
+            VERSION="${{ inputs.version }}"
+          else
+            VERSION="${GITHUB_REF_NAME}"
+          fi
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+          echo "使用版本号: ${VERSION}"
+          # 让二进制内嵌的版本号与 tag 一致
+          printf '%s' "${VERSION}" > config/version
+
+      - name: Build binaries
+        run: |
+          set -euo pipefail
+          mkdir -p build
+          CGO_ENABLED=1 GOOS=linux GOARCH=amd64 CC=gcc \
+            go build -trimpath -o build/x-ui-amd64 main.go
+          CGO_ENABLED=1 GOOS=linux GOARCH=arm64 CC=aarch64-linux-gnu-gcc \
+            go build -trimpath -o build/x-ui-arm64 main.go
+          file build/x-ui-amd64 build/x-ui-arm64
+          ls -lh build/
+
+      - name: Package archives
+        run: |
+          set -euo pipefail
+          package() {
+            local arch="$1" script="$2" suffix="$3"
+            rm -rf pkg && mkdir -p pkg/x-ui/bin
+            cp "build/x-ui-${arch}" pkg/x-ui/x-ui
+            chmod +x pkg/x-ui/x-ui
+            cp x-ui.service pkg/x-ui/
+            cp "${script}" pkg/x-ui/
+            chmod +x "pkg/x-ui/${script}"
+            cp "bin/xray-linux-${arch}" pkg/x-ui/bin/
+            cp bin/geoip.dat bin/geosite.dat pkg/x-ui/bin/
+            chmod +x "pkg/x-ui/bin/xray-linux-${arch}"
+            tar -czf "x-ui-linux-${arch}${suffix}.tar.gz" -C pkg x-ui
+            echo "--- x-ui-linux-${arch}${suffix}.tar.gz ---"
+            tar -tzf "x-ui-linux-${arch}${suffix}.tar.gz"
+          }
+          package amd64 x-ui.sh ""
+          package amd64 x-ui_en.sh "-english"
+          package arm64 x-ui.sh ""
+          package arm64 x-ui_en.sh "-english"
+          sha256sum x-ui-linux-*.tar.gz > SHA256SUMS
+          cat SHA256SUMS
+          ls -lh x-ui-linux-*.tar.gz
+
+      - name: Upload build artifacts (workflow run)
+        uses: actions/upload-artifact@v4
+        with:
+          name: x-ui-release-assets
+          path: |
+            x-ui-linux-*.tar.gz
+            SHA256SUMS
+          retention-days: 30
+
+      - name: Publish release
+        if: github.event_name == 'push' || inputs.version != ''
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.ver.outputs.version }}
+          name: ${{ steps.ver.outputs.version }}
+          draft: false
+          prerelease: false
+          generate_release_notes: false
+          files: |
+            x-ui-linux-amd64.tar.gz
+            x-ui-linux-arm64.tar.gz
+            x-ui-linux-amd64-english.tar.gz
+            x-ui-linux-arm64-english.tar.gz
+            SHA256SUMS

@@ -47,6 +47,46 @@ bash <(curl -Ls https://raw.githubusercontent.com/wert1206/2/main/install_en.sh)
 bash <(curl -Ls https://raw.githubusercontent.com/wert1206/2/main/install.sh) 0.3.4.4   
 ```
 
+> 注意：安装脚本是从本仓库的 Releases 下载安装包的，用之前先确保仓库里已经有对应版本的 release。
+
+# 自己发版
+
+安装包不用手工拼，仓库里已经准备好自动化流程，两种方式任选：
+
+**方式一：打 tag 自动发版（推荐）**
+
+推一个 `0.x.y` 形式的 tag，GitHub Actions 会自动编译并创建 Release：
+
+```bash
+git tag 0.3.4.4
+git push origin 0.3.4.4
+```
+
+只是想重跑一次、或给已有版本补发资产，也可以在仓库 `Actions → Release → Run workflow` 里手动填版本号触发。
+
+**方式二：本地构建**
+
+```bash
+./build-release.sh              # 当前架构，版本取 config/version
+./build-release.sh 0.3.4.4      # 指定版本号
+./build-release.sh all 0.3.4.4  # amd64 + arm64（arm64 需 aarch64-linux-gnu-gcc）
+```
+
+产物在 `dist/`，把这几个文件拖进 Release 即可：
+
+| 文件 | 用途 |
+| --- | --- |
+| `x-ui-linux-amd64.tar.gz` | 中文版 amd64 |
+| `x-ui-linux-arm64.tar.gz` | 中文版 arm64 |
+| `x-ui-linux-amd64-english.tar.gz` | 英文版 amd64 |
+| `x-ui-linux-arm64-english.tar.gz` | 英文版 arm64 |
+| `SHA256SUMS` | 校验值，`sha256sum -c SHA256SUMS` 可校验 |
+
+包内固定为 `x-ui/` 目录：`x-ui` 主程序、`x-ui.service`、控制脚本 `x-ui.sh`（英文版为 `x-ui_en.sh`）、`bin/` 下的 `xray-linux-{arch}` 与 `geoip.dat`、`geosite.dat`，正是安装脚本解包后期待的结构。
+
+构建时会用 tag 覆盖 `config/version`，所以面板和 `x-ui -v` 显示的版本号与 Release 一致。
+
+
 # 效果预览  
 `面板使用`:  
 <details>
