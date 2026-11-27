@@ -86,6 +86,14 @@ cp x-ui.service /etc/systemd/system/ && systemctl daemon-reload && systemctl ena
 bash <(curl -Ls https://raw.githubusercontent.com/wert1206/2/main/install.sh) 0.3.4.5
 ```
 
+**完全不走 GitHub API 的方式**
+
+脚本取版本号时优先用 `releases/latest` 的 302 跳转和 `releases.atom` 订阅源，这两条都不消耗 API 配额（每 IP 每小时 60 次那个限制不再影响安装）；`api.github.com` 只留作最后兜底。想做到干脆一个查询请求都不发，直接带版本号安装，脚本会跳过“检测最新版本”这一步：
+
+```
+bash <(curl -Ls https://raw.githubusercontent.com/wert1206/2/main/install.sh) 0.3.4.5
+```
+
 # 自己发版
 
 安装包不用手工拼，仓库里已经准备好自动化流程，两种方式任选：

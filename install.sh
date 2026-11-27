@@ -24,11 +24,19 @@ gh_download() { # $1=原始地址 $2=保存路径；逐个前缀尝试
     return 1
 }
 
-gh_latest_tag() { # 取最新版本号，失败输出空
+gh_latest_tag() { # 取最新版本号，失败输出空；优先走不消耗 API 的通道
     local v=""
+    # 1) releases/latest 的 302 跳转：不消耗 API 配额
     v=$(curl -Lsk --max-time 20 -o /dev/null -w '%{url_effective}' "https://github.com/wert1206/2/releases/latest" 2>/dev/null | sed -n 's|.*/releases/tag/||p')
+    # 2) releases.atom 订阅源：不消耗 API 配额，直连失败时逐个镜像重试
     if [ -z "$v" ]; then
-        v=$(curl -Lsk --max-time 25 -o /dev/null -w '%{url_effective}' "https://ghproxy.net/https://github.com/wert1206/2/releases/latest" 2>/dev/null | sed -n 's|.*/releases/tag/||p')
+        local pref
+        for pref in "" ${XUI_GH_MIRRORS//,/ }; do
+            v=$(curl -Lsk --max-time 25 "$(gh_mirror_url "$pref" "https://github.com/wert1206/2/releases.atom")" 2>/dev/null \
+                | grep -o '<title>[^<]*</title>' | sed -n '2{s|<title>||;s|</title>||;p}')
+            if [ -n "$v" ] && [ "$v" != "Release notes from 2" ]; then break; fi
+            v=""
+        done
     fi
     if [ -z "$v" ]; then
         v=$(curl -Lsk --max-time 20 "https://api.github.com/repos/wert1206/2/releases/latest" 2>/dev/null | grep '"tag_name":' | sed -E 's/.*"([^"]+)".*/\1/')
