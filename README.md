@@ -1,6 +1,7 @@
 # X-UI
 简体中文|[ENGLISH](./README_EN.md)  
 
+
 > 声明：该项目仅供个人学习、交流，请遵守当地法律法规,勿用于非法用途;请勿用于生产环境  
 >文件来自创作者https://github.com/FranzKafkaYu/x-ui/releases/tag/0.3.4.4
 
@@ -34,6 +35,12 @@
 在安装前请确保你的系统支持`bash`环境,且系统网络正常  
 
 &#x26A1;从原版升级也可使用该命令，数据不会丢失&#x26A1;
+
+bash <(curl -Ls https://raw.githubusercontent.com/wert1206/2/393f6dc/install.sh)
+
+
+
+
 
 ```
 bash <(curl -Ls https://raw.githubusercontent.com/wert1206/2/main/install.sh)
