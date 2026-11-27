@@ -36,15 +36,14 @@
 
 &#x26A1;从原版升级也可使用该命令，数据不会丢失&#x26A1;
 
-bash <(curl -Ls https://raw.githubusercontent.com/wert1206/2/393f6dc/install.sh)
-
-
-
-
-
 ```
 bash <(curl -Ls https://raw.githubusercontent.com/wert1206/2/main/install.sh)
 ```    
+
+> 提示：`raw.githubusercontent.com` 对 `main` 这类分支地址有约 5 分钟 CDN 缓存（响应头 `cache-control: max-age=300`）。如果刚推送了改动、执行后看到的还是旧脚本的行为，加个随机参数绕开缓存，或直接用提交号地址：
+```
+bash <(curl -Ls "https://raw.githubusercontent.com/wert1206/2/main/install.sh?t=$(date +%s)")
+```
 For English Users,please use the following command to install English supported version:  
 ```
 bash <(curl -Ls https://raw.githubusercontent.com/wert1206/2/main/install_en.sh)
