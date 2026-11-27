@@ -94,6 +94,35 @@ bash <(curl -Ls https://raw.githubusercontent.com/wert1206/2/main/install.sh) 0.
 bash <(curl -Ls https://raw.githubusercontent.com/wert1206/2/main/install.sh) 0.3.4.5
 ```
 
+# 一键脚本（推荐）
+
+在服务器上执行下面这条，全自动装好并启动，不需要输入任何东西，结束时屏幕上直接给出端口、账号、密码：
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/wert1206/2/main/onekey.sh | sudo bash
+```
+
+可选项：
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/wert1206/2/main/onekey.sh | sudo bash -s -- --port 8443 --user admin --pass 你的密码
+curl -fsSL https://raw.githubusercontent.com/wert1206/2/main/onekey.sh | sudo bash -s -- --open-port   # 顺带放行防火墙
+curl -fsSL https://raw.githubusercontent.com/wert1206/2/main/onekey.sh | sudo bash -s -- --status     # 看状态
+```
+
+不想用 raw（怕缓存旧内容），就用 codeload 取归档再跑，拿到的一定是指定 ref 的最新代码：
+
+```bash
+curl -fsSL https://codeload.github.com/wert1206/2/tar.gz/refs/heads/main | sudo tar -xz -C /tmp && sudo bash /tmp/2-main/xui-run.sh
+```
+
+`xui-run.sh` 也支持指定 ref 和透传参数：
+
+```bash
+bash /tmp/2-main/xui-run.sh --ref 0.3.4.5
+bash /tmp/2-main/xui-run.sh -- --port 8443 --user admin --pass 你的密码
+```
+
 # 自己发版
 
 安装包不用手工拼，仓库里已经准备好自动化流程，两种方式任选：
