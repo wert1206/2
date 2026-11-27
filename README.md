@@ -2,14 +2,11 @@
 简体中文|[ENGLISH](./README_EN.md)  
 
 > 声明：该项目仅供个人学习、交流，请遵守当地法律法规,勿用于非法用途;请勿用于生产环境  
-> 声明：该项目已闭源，介意者请勿使用；如您需要开源代码，请附上您的Github Profile邮箱联系  
+>文件来自创作者https://github.com/FranzKafkaYu/x-ui/releases/tag/0.3.4.4
 
 支持单端口多用户、多协议的 xray 面板，究极缝合怪    
 通过免费的Telegram bot方便快捷地进行监控、管理你的代理服务  
 &#x26A1;`xtls-rprx-vision`与`reality`快速入手请看[这里](https://github.com/wert1206/2/wiki/%E8%8A%82%E7%82%B9%E9%85%8D%E7%BD%AE)  
-欢迎大家使用并反馈意见或提交Pr,帮助项目更好的改善  
-如果您觉得本项目对您有所帮助,不妨给个star:star2:支持我  
-或者你恰巧有购买服务器的需求,可以通过文末的赞助部分支持我~ 
 
 # 文档目录  
 - [功能介绍](#功能介绍)  
