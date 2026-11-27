@@ -47,11 +47,11 @@ for more detailed usages,plz see [WIKI](https://github.com/wert1206/2/wiki)
 Make sure your system `bash` and `curl` and `network` are ready,here we go
 
 ```
-bash <(curl -Ls https://raw.githubusercontent.com/wert1206/2/master/install.sh)
+bash <(curl -Ls https://raw.githubusercontent.com/wert1206/2/main/install.sh)
 ```  
 For English Users,please use the following command to install English supported version:  
 ```
-bash <(curl -Ls https://raw.githubusercontent.com/wert1206/2/master/install_en.sh)
+bash <(curl -Ls https://raw.githubusercontent.com/wert1206/2/main/install_en.sh)
 ``` 
 
 ## Shortcut  
