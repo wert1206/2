@@ -132,11 +132,14 @@ config_after_install() {
     echo -e "${yellow}出于安全考虑，安装/更新完成后需要强制修改端口与账户密码${plain}"
     read -p "确认是否继续,如选择n则跳过本次端口与账户密码设定[y/n]": config_confirm
     if [[ x"${config_confirm}" == x"y" || x"${config_confirm}" == x"Y" ]]; then
-        read -p "请设置您的账户名:" config_account
+        read -p "请设置您的账户名(回车默认 admin):" config_account
+        config_account=${config_account:-admin}
         echo -e "${yellow}您的账户名将设定为:${config_account}${plain}"
-        read -p "请设置您的账户密码:" config_password
+        read -p "请设置您的账户密码(回车默认 admin):" config_password
+        config_password=${config_password:-admin}
         echo -e "${yellow}您的账户密码将设定为:${config_password}${plain}"
-        read -p "请设置面板访问端口:" config_port
+        read -p "请设置面板访问端口(回车默认 8888):" config_port
+        config_port=${config_port:-8888}
         echo -e "${yellow}您的面板访问端口将设定为:${config_port}${plain}"
         echo -e "${yellow}确认设定,设定中${plain}"
         /usr/local/x-ui/x-ui setting -username ${config_account} -password ${config_password}
@@ -146,12 +149,12 @@ config_after_install() {
     else
         echo -e "${red}已取消设定...${plain}"
         if [[ ! -f "/etc/x-ui/x-ui.db" ]]; then
-            local usernameTemp=$(head -c 6 /dev/urandom | base64)
-            local passwordTemp=$(head -c 6 /dev/urandom | base64)
-            local portTemp=$(echo $RANDOM)
+            local usernameTemp="${XUI_DEFAULT_USER:-admin}"
+            local passwordTemp="${XUI_DEFAULT_PASS:-admin}"
+            local portTemp="${XUI_DEFAULT_PORT:-8888}"
             /usr/local/x-ui/x-ui setting -username ${usernameTemp} -password ${passwordTemp}
             /usr/local/x-ui/x-ui setting -port ${portTemp}
-            echo -e "检测到您属于全新安装,出于安全考虑已自动为您生成随机用户与端口:"
+            echo -e "检测到您属于全新安装,已使用默认账号 admin / admin 与端口 8888（建议登录后自行修改）:"
             echo -e "###############################################"
             echo -e "${green}面板登录用户名:${usernameTemp}${plain}"
             echo -e "${green}面板登录用户密码:${passwordTemp}${plain}"

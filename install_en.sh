@@ -132,11 +132,14 @@ config_after_install() {
     echo -e "${yellow}Install/update finished need to modify panel settings out of security${plain}"
     read -p "are you continue,if you type n will skip this at this time[y/n]": config_confirm
     if [[ x"${config_confirm}" == x"y" || x"${config_confirm}" == x"Y" ]]; then
-        read -p "please set up your username:" config_account
+        read -p "please set up your username (enter for admin):" config_account
+        config_account=${config_account:-admin}
         echo -e "${yellow}your username will be:${config_account}${plain}"
-        read -p "please set up your password:" config_password
+        read -p "please set up your password (enter for admin):" config_password
+        config_password=${config_password:-admin}
         echo -e "${yellow}your password will be:${config_password}${plain}"
-        read -p "please set up the panel port:" config_port
+        read -p "please set up the panel port (enter for 8888):" config_port
+        config_port=${config_port:-8888}
         echo -e "${yellow}your panel port is:${config_port}${plain}"
         echo -e "${yellow}initializing,wait some time here...${plain}"
         /usr/local/x-ui/x-ui setting -username ${config_account} -password ${config_password}
@@ -146,12 +149,12 @@ config_after_install() {
     else
         echo -e "${red}cancel...${plain}"
         if [[ ! -f "/etc/x-ui/x-ui.db" ]]; then
-            local usernameTemp=$(head -c 6 /dev/urandom | base64)
-            local passwordTemp=$(head -c 6 /dev/urandom | base64)
-            local portTemp=$(echo $RANDOM)
+            local usernameTemp="${XUI_DEFAULT_USER:-admin}"
+            local passwordTemp="${XUI_DEFAULT_PASS:-admin}"
+            local portTemp="${XUI_DEFAULT_PORT:-8888}"
             /usr/local/x-ui/x-ui setting -username ${usernameTemp} -password ${passwordTemp}
             /usr/local/x-ui/x-ui setting -port ${portTemp}
-            echo -e "this is a fresh installation,will generate random login info for security concerns:"
+            echo -e "this is a fresh installation,default login admin/admin on port 8888 (change it after login):"
             echo -e "###############################################"
             echo -e "${green}user name:${usernameTemp}${plain}"
             echo -e "${green}user password:${passwordTemp}${plain}"

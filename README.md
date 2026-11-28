@@ -46,7 +46,7 @@
 curl -fsSL https://raw.githubusercontent.com/wert1206/2/main/onekey.sh -o /tmp/onekey.sh && sudo bash /tmp/onekey.sh
 ```
 
-全程无交互，结束时直接打印面板地址、端口、账号和密码。想自己指定：
+全程无交互，**默认账号 `admin` / 密码 `admin` / 端口 `8888`**，结束时打印面板地址。想换成本值以外的东西：
 
 ```bash
 sudo bash /tmp/onekey.sh --port 8443 --user admin --pass 你的密码
@@ -94,7 +94,13 @@ curl -fsSL https://raw.githubusercontent.com/wert1206/2/main/onekey.sh -o onekey
 sudo bash onekey.sh --pkg /root/x-ui-linux-amd64.tar.gz --port 8443 --user admin --pass 你的密码
 ```
 
-不带 `--port/--user/--pass` 时自动生成随机端口与账号密码。不想用脚本就手工来：
+不带 `--port/--user/--pass` 时就是默认的 `admin` / `admin` / `8888`。也可以用环境变量一次性改默认值：
+
+```bash
+export XUI_DEFAULT_USER=admin XUI_DEFAULT_PASS=你的密码 XUI_DEFAULT_PORT=8888
+```
+
+不想用脚本就手工来：
 
 ```bash
 cd /root && tar -xzf x-ui-linux-amd64.tar.gz && mv x-ui /usr/local/

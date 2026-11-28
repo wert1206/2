@@ -2,7 +2,7 @@
 # onekey.sh — x-ui 一键安装并启动（全自动、无交互）
 #
 # 用法：
-#   bash onekey.sh                                   # 装最新版，随机账号/密码/端口
+#   bash onekey.sh                                   # 装最新版，默认 admin/admin，端口 8888
 #   bash onekey.sh --port 8443 --user admin --pass 你的密码
 #   bash onekey.sh --version 0.3.4.5                 # 指定版本
 #   bash onekey.sh --open-port                       # 顺带放行防火墙端口
@@ -186,13 +186,13 @@ do_install() {
     [[ -f "$PREFIX/x-ui.sh" ]] && chmod +x "$PREFIX/x-ui.sh"
     log "已解包到 $PREFIX"
 
-    # 账号/密码/端口：命令行指定 > 全新安装随机生成 > 升级保留
+    # 账号/密码/端口：命令行指定 > 全新安装默认 admin/admin + 8888 > 升级保留
     local fresh=1
     [[ -f /etc/x-ui/x-ui.db ]] && fresh=0
     local new_port="$PORT" new_user="$USERNAME" new_pass="$PASSWORD"
-    if [[ -z "$new_user" && $fresh -eq 1 ]]; then new_user=$(rand_str 10); fi
-    if [[ -z "$new_pass" && $fresh -eq 1 ]]; then new_pass=$(rand_str 16); fi
-    if [[ -z "$new_port" && $fresh -eq 1 ]]; then new_port=$(( (RANDOM % 20000) + 40000 )); fi
+    if [[ -z "$new_user" && $fresh -eq 1 ]]; then new_user="${XUI_DEFAULT_USER:-admin}"; fi
+    if [[ -z "$new_pass" && $fresh -eq 1 ]]; then new_pass="${XUI_DEFAULT_PASS:-admin}"; fi
+    if [[ -z "$new_port" && $fresh -eq 1 ]]; then new_port="${XUI_DEFAULT_PORT:-8888}"; fi
 
     if [[ -n "$new_user" && -n "$new_pass" ]]; then
         "$PREFIX/x-ui" setting -username "$new_user" -password "$new_pass" >/dev/null 2>&1 \
