@@ -6,6 +6,7 @@
 #   bash onekey.sh --port 8443 --user admin --pass 你的密码
 #   bash onekey.sh --version 0.3.4.5                 # 指定版本
 #   bash onekey.sh --open-port                       # 顺带放行防火墙端口
+#   bash onekey.sh --pkg ./x-ui-linux-amd64.tar.gz   # 用本地上传的安装包，全程不联网
 #   bash onekey.sh --status / --restart / --uninstall
 #
 # 环境变量：
@@ -19,13 +20,14 @@ REPO="wert1206/2"
 PREFIX="${XUI_PREFIX:-/usr/local/x-ui}"
 MIRRORS="${XUI_GH_MIRROR-https://ghproxy.net/,https://gh-proxy.com/}"
 
-VERSION=""; PORT=""; USERNAME=""; PASSWORD=""; OPEN_PORT=0; ACTION="install"
+VERSION=""; PORT=""; USERNAME=""; PASSWORD=""; OPEN_PORT=0; ACTION="install"; PKG=""
 while [[ $# -gt 0 ]]; do
     case "$1" in
         --port)       PORT="$2"; shift 2 ;;
         --user)       USERNAME="$2"; shift 2 ;;
         --pass)       PASSWORD="$2"; shift 2 ;;
         --version|-v) VERSION="$2"; shift 2 ;;
+        --pkg)        PKG="$2"; shift 2 ;;
         --prefix)     PREFIX="$2"; shift 2 ;;
         --open-port)  OPEN_PORT=1; shift ;;
         --status)     ACTION="status"; shift ;;
@@ -142,21 +144,30 @@ do_install() {
     command -v tar  >/dev/null 2>&1 || pkg_install tar
     command -v wget >/dev/null 2>&1 || pkg_install wget
 
-    if [[ -z "$VERSION" ]]; then
-        VERSION=$(latest_version)
-        [[ -n "$VERSION" ]] || die "获取最新版本失败，请指定：bash $0 --version 0.3.4.5"
-        log "最新版本: $VERSION"
-    else
-        log "指定版本: $VERSION"
-    fi
-
     local tmp; tmp=$(mktemp -d)
-    local pkg="$tmp/x-ui-linux-${arch}.tar.gz"
-    log "下载安装包..."
-    dl "https://github.com/${REPO}/releases/download/${VERSION}/x-ui-linux-${arch}.tar.gz" "$pkg" \
-        || die "下载失败：确认 v${VERSION} 存在（Releases 里要有 x-ui-linux-${arch}.tar.gz）且网络可用"
-    tar -tzf "$pkg" >/dev/null 2>&1 || die "安装包损坏"
-    log "下载完成：$(du -h "$pkg" | cut -f1)"
+    local pkg=""
+    if [[ -n "$PKG" ]]; then
+        # 本地安装包：完全不联网
+        [[ -f "$PKG" ]] || die "找不到本地安装包: $PKG"
+        pkg="$tmp/$(basename "$PKG")"
+        cp -f "$PKG" "$pkg"
+        [[ -n "$VERSION" ]] || VERSION="本地包"
+        log "使用本地安装包: $PKG"
+    else
+        if [[ -z "$VERSION" ]]; then
+            VERSION=$(latest_version)
+            [[ -n "$VERSION" ]] || die "获取最新版本失败，请指定：bash $0 --version 0.3.4.5"
+            log "最新版本: $VERSION"
+        else
+            log "指定版本: $VERSION"
+        fi
+        pkg="$tmp/x-ui-linux-${arch}.tar.gz"
+        log "下载安装包..."
+        dl "https://github.com/${REPO}/releases/download/${VERSION}/x-ui-linux-${arch}.tar.gz" "$pkg" \
+            || die "下载失败：确认 v${VERSION} 存在（Releases 里要有 x-ui-linux-${arch}.tar.gz）且网络可用"
+    fi
+    tar -tzf "$pkg" >/dev/null 2>&1 || die "安装包损坏或不是 .tar.gz"
+    log "安装包就绪：$(du -h "$pkg" | cut -f1)"
 
     have_systemd && systemctl stop x-ui >/dev/null 2>&1 || true
     mkdir -p "$(dirname "$PREFIX")"

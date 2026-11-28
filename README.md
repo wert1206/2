@@ -123,6 +123,48 @@ bash /tmp/2-main/xui-run.sh --ref 0.3.4.5
 bash /tmp/2-main/xui-run.sh -- --port 8443 --user admin --pass 你的密码
 ```
 
+# 离线安装（本地上传安装包）
+
+服务器连不上 GitHub 时，在自己电脑上把 Release 里的安装包下载下来，再传到服务器安装。
+
+**要传的是这个文件**（Release 资产，约 23 MB，里面已经带编译好的 `x-ui` 和 `xray`）：
+
+- `x-ui-linux-amd64.tar.gz`（普通 x86_64 服务器）
+- `x-ui-linux-arm64.tar.gz`（ARM 服务器）
+
+> 不要传 GitHub 的源码包（`2-main.tar.gz` / `Code → Download ZIP`）：源码包只有 `.go` 文件和 `bin/` 目录，没有编译好的主程序，直接解压是跑不起来的。
+
+## 上传
+
+```bash
+scp x-ui-linux-amd64.tar.gz root@服务器IP:/root/
+```
+
+Windows 用 WinSCP / Xshell 拖进 `/root` 即可；有宝塔面板就用「文件」上传到 `/root`。
+
+## 安装
+
+把仓库里的 `onekey.sh` 也一起传上去（或者在当前目录执行下面这条下载），然后指定本地包安装，全程不联网：
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/wert1206/2/main/onekey.sh -o onekey.sh
+sudo bash onekey.sh --pkg /root/x-ui-linux-amd64.tar.gz --port 8443 --user admin --pass 你的密码
+```
+
+不带 `--port/--user/--pass` 时脚本会自动生成随机端口和随机账号密码，装完直接打印出来。
+
+## 不用脚本、纯手工
+
+```bash
+cd /root && tar -xzf x-ui-linux-amd64.tar.gz && mv x-ui /usr/local/
+cd /usr/local/x-ui && chmod +x x-ui bin/xray-linux-amd64
+cp x-ui.service /etc/systemd/system/
+./x-ui setting -username admin -password 你的密码
+./x-ui setting -port 8443
+systemctl daemon-reload && systemctl enable --now x-ui
+systemctl status x-ui
+```
+
 # 自己发版
 
 安装包不用手工拼，仓库里已经准备好自动化流程，两种方式任选：
