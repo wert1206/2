@@ -181,7 +181,7 @@ func httpGetWithTimeout(url string, timeout time.Duration) (*http.Response, erro
 }
 
 func (s *ServerService) GetXrayVersions() ([]string, error) {
-	url := ghMirrorPrefix() + "https://api.github.com/repos/XTLS/Xray-core/releases"
+	url := "https://api.github.com/repos/XTLS/Xray-core/releases"
 	resp, err := httpGetWithTimeout(url, 30*time.Second)
 	if err != nil {
 		return nil, err
