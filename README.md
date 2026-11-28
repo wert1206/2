@@ -37,20 +37,22 @@
 &#x26A1;从原版升级也可使用该命令，数据不会丢失&#x26A1;
 
 ```
-bash <(curl -Ls https://raw.githubusercontent.com/wert1206/2/main/install.sh)
+curl -fsSL https://raw.githubusercontent.com/wert1206/2/main/install.sh -o /tmp/xui-install.sh && sudo bash /tmp/xui-install.sh
 ```    
+
+> 为什么不用 `bash <(curl ...)`：`sudo bash <(curl ...)` 会报 `/dev/fd/63: No such file or directory`——sudo 会关掉进程替换的文件描述符。上面的写法是先把脚本落盘再执行，root 和普通用户（sudo）都能用；已经是 root 时也可以直接 `bash /tmp/xui-install.sh`。
 
 > 提示：`raw.githubusercontent.com` 对 `main` 这类分支地址有约 5 分钟 CDN 缓存（响应头 `cache-control: max-age=300`）。如果刚推送了改动、执行后看到的还是旧脚本的行为，把地址里的 `main` 换成对应的提交号（提交号内容不可变，不会命中旧缓存）：
 ```
-bash <(curl -Ls https://raw.githubusercontent.com/wert1206/2/<提交号>/install.sh)
+curl -fsSL https://raw.githubusercontent.com/wert1206/2/<提交号>/install.sh -o /tmp/xui-install.sh && sudo bash /tmp/xui-install.sh
 ```
 For English Users,please use the following command to install English supported version:  
 ```
-bash <(curl -Ls https://raw.githubusercontent.com/wert1206/2/main/install_en.sh)
+curl -fsSL https://raw.githubusercontent.com/wert1206/2/main/install_en.sh -o /tmp/xui-install-en.sh && sudo bash /tmp/xui-install-en.sh
 ```
 如需安装指定的版本,可以在上述命令中指定版本号,如指定版本为`0.3.4.4`,安装命令如下：    
 ```
-bash <(curl -Ls https://raw.githubusercontent.com/wert1206/2/main/install.sh) 0.3.4.5   
+curl -fsSL https://raw.githubusercontent.com/wert1206/2/main/install.sh -o /tmp/xui-install.sh && sudo bash /tmp/xui-install.sh 0.3.4.5   
 ```
 
 > 注意：安装脚本是从本仓库的 Releases 下载安装包的，用之前先确保仓库里已经有对应版本的 release。
@@ -62,14 +64,14 @@ bash <(curl -Ls https://raw.githubusercontent.com/wert1206/2/main/install.sh) 0.
 - 如果连 `raw.githubusercontent.com` 本身都打不开，就用镜像地址执行：
 
 ```bash
-bash <(curl -Ls https://ghproxy.net/https://raw.githubusercontent.com/wert1206/2/main/install.sh)
+curl -fsSL https://ghproxy.net/https://raw.githubusercontent.com/wert1206/2/main/install.sh -o /tmp/xui-install.sh && sudo bash /tmp/xui-install.sh
 ```
 
 - 想换成自己的加速地址：
 
 ```bash
 export XUI_GH_MIRROR="https://你的加速前缀/"
-bash <(curl -Ls https://raw.githubusercontent.com/wert1206/2/main/install.sh)
+curl -fsSL https://raw.githubusercontent.com/wert1206/2/main/install.sh -o /tmp/xui-install.sh && sudo bash /tmp/xui-install.sh
 ```
 
 - 镜像也失败时，手动安装：下载 Release 里的 `x-ui-linux-$(arch).tar.gz` 传到服务器，执行
@@ -83,7 +85,7 @@ cp x-ui.service /etc/systemd/system/ && systemctl daemon-reload && systemctl ena
 - 指定版本安装（跳过“检测最新版本”这一步）：
 
 ```bash
-bash <(curl -Ls https://raw.githubusercontent.com/wert1206/2/main/install.sh) 0.3.4.5
+curl -fsSL https://raw.githubusercontent.com/wert1206/2/main/install.sh -o /tmp/xui-install.sh && sudo bash /tmp/xui-install.sh 0.3.4.5
 ```
 
 **完全不走 GitHub API 的方式**
@@ -91,7 +93,7 @@ bash <(curl -Ls https://raw.githubusercontent.com/wert1206/2/main/install.sh) 0.
 脚本取版本号时优先用 `releases/latest` 的 302 跳转和 `releases.atom` 订阅源，这两条都不消耗 API 配额（每 IP 每小时 60 次那个限制不再影响安装）；`api.github.com` 只留作最后兜底。想做到干脆一个查询请求都不发，直接带版本号安装，脚本会跳过“检测最新版本”这一步：
 
 ```
-bash <(curl -Ls https://raw.githubusercontent.com/wert1206/2/main/install.sh) 0.3.4.5
+curl -fsSL https://raw.githubusercontent.com/wert1206/2/main/install.sh -o /tmp/xui-install.sh && sudo bash /tmp/xui-install.sh 0.3.4.5
 ```
 
 # 一键脚本（推荐）
