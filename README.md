@@ -220,6 +220,39 @@ export XUI_GH_MIRROR="https://你的加速前缀/"
 bash onekey.sh
 ```
 
+## 6. 让面板从本仓库拉 Xray 内核（内核自托管）
+
+面板里点“切换版本”默认是从官方 XTLS 仓库下载内核。如果你的服务器连不上 GitHub，
+可以让它改从本仓库的镜像 Release 拉：
+
+1. 先镜像内核（仓库已内置工作流，`Actions → Mirror Xray cores → Run workflow`，
+   填 `v26.11.9,v26.10.31` 这样的版本号，留空则镜像最新 8 个）：
+
+```bash
+gh workflow run mirror-xray.yml -f versions=v26.11.9,v26.10.31
+```
+
+   完成后仓库里会出现 `xray-v26.11.9` 这样的 Release，内含 `Xray-linux-64.zip` 与
+   `Xray-linux-arm64-v8a.zip`，资产名与官方一致。
+
+2. 给 x-ui 服务加上环境变量，让它改从本仓库下载：
+
+```bash
+mkdir -p /etc/systemd/system/x-ui.service.d
+printf '[Service]\nEnvironment="XUI_XRAY_REPO=wert1206/2"\nEnvironment="XUI_GH_MIRROR=https://ghproxy.net/"\n' \
+  > /etc/systemd/system/x-ui.service.d/mirror.conf
+systemctl daemon-reload && systemctl restart x-ui
+```
+
+| 变量 | 作用 |
+| --- | --- |
+| `XUI_XRAY_REPO` | 内核改从 `github.com/<owner>/<repo>/releases/download/xray-<版本>` 下载 |
+| `XUI_GH_MIRROR` | 给下载地址加前缀，走加速域名 |
+
+3. 想验证：`curl -I https://github.com/wert1206/2/releases/download/xray-v26.11.9/Xray-linux-64.zip` 返回 200/302 即可。
+
+4. 版本列表默认仍读官方 API（只读一份 tag 列表，流量极小）；官方 API 不可用时，会自动回退到本仓库的 `xray-*` Release 列表。
+
 # 自己发版
 
 安装包不用手工拼，仓库里已经准备好自动化流程，两种方式任选：
