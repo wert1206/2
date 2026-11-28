@@ -9,6 +9,11 @@ plain='\033[0m'
 # 自定义镜像前缀：export XUI_GH_MIRROR="https://your-proxy/"（留空则只用官方地址）
 XUI_GH_MIRRORS="${XUI_GH_MIRROR-https://ghproxy.net/,https://gh-proxy.com/}"
 
+# IPv4 优先：部分服务器 IPv6 路由不通，会让 github.com 也连不上（curl/wget 默认先试 IPv6）
+CURL_IPV=""; WGET_IPV=""
+if command -v ip >/dev/null 2>&1 && ip -4 addr show scope global 2>/dev/null | grep -q "inet "; then
+    CURL_IPV="-4"; WGET_IPV="--inet4-only"
+fi
 gh_mirror_url() { # $1=前缀(可为空) $2=原始地址
     if [ -n "$1" ]; then printf '%s%s' "$1" "$2"; else printf '%s' "$2"; fi
 }
@@ -16,7 +21,7 @@ gh_mirror_url() { # $1=前缀(可为空) $2=原始地址
 gh_download() { # $1=原始地址 $2=保存路径；逐个前缀尝试
     local url="$1" out="$2" pref
     for pref in "" ${XUI_GH_MIRRORS//,/ }; do
-        if wget -q --no-check-certificate -T 30 -t 1 -O "$out" "$(gh_mirror_url "$pref" "$url")" && [ -s "$out" ]; then
+        if wget -q ${WGET_IPV} --no-check-certificate -T 30 -t 1 -O "$out" "$(gh_mirror_url "$pref" "$url")" && [ -s "$out" ]; then
             return 0
         fi
     done
@@ -27,22 +32,22 @@ gh_download() { # $1=原始地址 $2=保存路径；逐个前缀尝试
 gh_latest_tag() { # 取最新版本号，失败输出空；优先走不消耗 API 的通道
     local v=""
     # 1) releases/latest 的 302 跳转：不消耗 API 配额
-    v=$(curl -Lsk --max-time 20 -o /dev/null -w '%{url_effective}' "https://github.com/wert1206/2/releases/latest" 2>/dev/null | sed -n 's|.*/releases/tag/||p')
+    v=$(curl ${CURL_IPV} -Lsk --max-time 20 -o /dev/null -w '%{url_effective}' "https://github.com/wert1206/2/releases/latest" 2>/dev/null | sed -n 's|.*/releases/tag/||p')
     # 2) releases.atom 订阅源：不消耗 API 配额，直连失败时逐个镜像重试
     if [ -z "$v" ]; then
         local pref
         for pref in "" ${XUI_GH_MIRRORS//,/ }; do
-            v=$(curl -Lsk --max-time 25 "$(gh_mirror_url "$pref" "https://github.com/wert1206/2/releases.atom")" 2>/dev/null \
+            v=$(curl ${CURL_IPV} -Lsk --max-time 25 "$(gh_mirror_url "$pref" "https://github.com/wert1206/2/releases.atom")" 2>/dev/null \
                 | grep -o '<title>[^<]*</title>' | sed -n '2{s|<title>||;s|</title>||;p}')
             if [ -n "$v" ] && [ "$v" != "Release notes from 2" ]; then break; fi
             v=""
         done
     fi
     if [ -z "$v" ]; then
-        v=$(curl -Lsk --max-time 20 "https://api.github.com/repos/wert1206/2/releases/latest" 2>/dev/null | grep '"tag_name":' | sed -E 's/.*"([^"]+)".*/\1/')
+        v=$(curl ${CURL_IPV} -Lsk --max-time 20 "https://api.github.com/repos/wert1206/2/releases/latest" 2>/dev/null | grep '"tag_name":' | sed -E 's/.*"([^"]+)".*/\1/')
     fi
     if [ -z "$v" ]; then
-        v=$(curl -Lsk --max-time 20 "https://gh-proxy.com/https://api.github.com/repos/wert1206/2/releases/latest" 2>/dev/null | grep '"tag_name":' | sed -E 's/.*"([^"]+)".*/\1/')
+        v=$(curl ${CURL_IPV} -Lsk --max-time 20 "https://gh-proxy.com/https://api.github.com/repos/wert1206/2/releases/latest" 2>/dev/null | grep '"tag_name":' | sed -E 's/.*"([^"]+)".*/\1/')
     fi
     printf '%s' "$v"
 }

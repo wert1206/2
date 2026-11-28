@@ -4,7 +4,7 @@
 # 为什么要绕这一道：codeload 的归档不经过 raw 的 5 分钟 CDN 缓存，拿到的一定是所指定 ref 的最新内容。
 #
 # 用法：
-#   curl -fsSL https://codeload.github.com/wert1206/2/tar.gz/refs/heads/main | tar -xz -C /tmp && bash /tmp/2-main/xui-run.sh --run
+#   curl ${CURL_IPV} -fsSL https://codeload.github.com/wert1206/2/tar.gz/refs/heads/main | tar -xz -C /tmp && bash /tmp/2-main/xui-run.sh --run
 #   或者先把本文件存下来：bash xui-run.sh
 #
 #   bash xui-run.sh                          # 用 refs/heads/main，装最新版，随机账号密码端口
@@ -46,6 +46,11 @@ else
     REF_PATH="$REF"
 fi
 
+# IPv4 优先：部分服务器 IPv6 路由不通，会让 github.com 也连不上（curl/wget 默认先试 IPv6）
+CURL_IPV=""; WGET_IPV=""
+if command -v ip >/dev/null 2>&1 && ip -4 addr show scope global 2>/dev/null | grep -q "inet "; then
+    CURL_IPV="-4"; WGET_IPV="--inet4-only"
+fi
 mirror_url() { if [[ -n "$1" ]]; then printf '%s%s' "$1" "$2"; else printf '%s' "$2"; fi; }
 
 [[ $EUID -eq 0 ]] || die "请用 root 运行：sudo bash $0 $*"
@@ -58,7 +63,7 @@ log "归档地址: $url"
 
 ok=0
 for pref in "" ${MIRRORS//,/ }; do
-    if curl -fsSL --connect-timeout 10 --max-time 180 "$(mirror_url "$pref" "$url")" -o "$tmp/repo.tar.gz" 2>/dev/null \
+    if curl ${CURL_IPV} -fsSL --connect-timeout 10 --max-time 180 "$(mirror_url "$pref" "$url")" -o "$tmp/repo.tar.gz" 2>/dev/null \
         && [[ -s "$tmp/repo.tar.gz" ]]; then ok=1; break; fi
 done
 [[ $ok -eq 1 ]] || die "下载归档失败，检查网络或 ref 是否存在: $REF_PATH"

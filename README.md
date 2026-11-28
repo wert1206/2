@@ -167,6 +167,59 @@ systemctl daemon-reload && systemctl enable --now x-ui
 systemctl status x-ui
 ```
 
+# 服务器被墙 / 直连 GitHub 不通
+
+典型现象：`curl: (35) Recv failure: Connection reset by peer`，或卡住不动。先按下面的顺序排除。
+
+## 1. IPv6 路由不通（最常见，`github.com` 也跟着挂）
+
+很多 VPS 的 `github.com` 会解析出 IPv6 地址，但机器没有可用 IPv6 路由，curl/wget 默认先试 IPv6 就一直卡到超时。强制走 IPv4 往往立刻恢复：
+
+```bash
+curl -4 -I https://github.com
+```
+
+仓库里的脚本（`onekey.sh`、`install.sh`、`x-ui-run.sh`）已经内置这个判断：检测到全局 IPv4 就自动给 curl 加 `-4`、给 wget 加 `--inet4-only`，不需要你手动处理。
+
+## 2. `raw.githubusercontent.com` 被阻断（`github.com` 能通）
+
+`raw.githubusercontent.com` 走的是另一个域名和 CDN，常被单独 RST。此时不要用 raw 地址拉脚本，改用镜像或 codeload：
+
+```bash
+# 镜像取脚本
+curl -fsSL https://ghproxy.net/https://raw.githubusercontent.com/wert1206/2/main/onekey.sh -o onekey.sh && bash onekey.sh
+```
+
+```bash
+# codeload 取整包归档（实测 codeload 在被墙环境通常可用）
+curl -fsSL https://codeload.github.com/wert1206/2/tar.gz/refs/heads/main | tar -xz -C /tmp && bash /tmp/2-main/xui-run.sh
+```
+
+## 3. 完全不联网：本地上传安装包
+
+```bash
+bash onekey.sh --pkg /root/x-ui-linux-amd64.tar.gz --port 443 --user admin --pass 你的密码
+```
+
+## 4. 克隆仓库也失败
+
+给 git 挂上镜像前缀，之后的 clone/pull/push 会自动改写地址：
+
+```bash
+git config --global url."https://ghproxy.net/https://github.com/".insteadOf "https://github.com/"
+```
+
+> 注意：一是镜像站可能失效，可换成 `https://gh-proxy.com/` 或自建反代；二是 `insteadOf` 对 SSH 地址无效，只能作用于 HTTPS。
+
+## 5. 换镜像域名
+
+脚本默认用 `ghproxy.net` 和 `gh-proxy.com`，也可以自己指定：
+
+```bash
+export XUI_GH_MIRROR="https://你的加速前缀/"
+bash onekey.sh
+```
+
 # 自己发版
 
 安装包不用手工拼，仓库里已经准备好自动化流程，两种方式任选：

@@ -66,6 +66,11 @@ detect_arch() {
     esac
 }
 
+# IPv4 优先：部分服务器 IPv6 路由不通，会让 github.com 也连不上（curl/wget 默认先试 IPv6）
+CURL_IPV=""; WGET_IPV=""
+if command -v ip >/dev/null 2>&1 && ip -4 addr show scope global 2>/dev/null | grep -q "inet "; then
+    CURL_IPV="-4"; WGET_IPV="--inet4-only"
+fi
 mirror_url() { if [[ -n "$1" ]]; then printf '%s%s' "$1" "$2"; else printf '%s' "$2"; fi; }
 
 # 逐个地址尝试下载（官方 + 镜像）
@@ -73,9 +78,9 @@ dl() {
     local url="$1" out="$2" pref
     for pref in "" ${MIRRORS//,/ }; do
         if command -v curl >/dev/null 2>&1; then
-            curl -fsSL --connect-timeout 10 --max-time 180 "$(mirror_url "$pref" "$url")" -o "$out" 2>/dev/null && [[ -s "$out" ]] && return 0
+            curl ${CURL_IPV} -fsSL --connect-timeout 10 --max-time 180 "$(mirror_url "$pref" "$url")" -o "$out" 2>/dev/null && [[ -s "$out" ]] && return 0
         else
-            wget -q --no-check-certificate -T 60 -t 1 -O "$out" "$(mirror_url "$pref" "$url")" 2>/dev/null && [[ -s "$out" ]] && return 0
+            wget -q ${WGET_IPV} --no-check-certificate -T 60 -t 1 -O "$out" "$(mirror_url "$pref" "$url")" 2>/dev/null && [[ -s "$out" ]] && return 0
         fi
     done
     rm -f "$out"; return 1
@@ -84,14 +89,14 @@ dl() {
 # 取最新版本号：302 跳转 → releases.atom → API 兜底（前两条不消耗 API 配额）
 latest_version() {
     local v="" pref
-    v=$(curl -Lsk --max-time 15 -o /dev/null -w '%{url_effective}' "https://github.com/${REPO}/releases/latest" 2>/dev/null | sed -n 's|.*/releases/tag/||p')
+    v=$(curl ${CURL_IPV} -Lsk --max-time 15 -o /dev/null -w '%{url_effective}' "https://github.com/${REPO}/releases/latest" 2>/dev/null | sed -n 's|.*/releases/tag/||p')
     [[ -n "$v" ]] && { printf '%s' "$v"; return; }
     for pref in "" ${MIRRORS//,/ }; do
-        v=$(curl -Lsk --max-time 20 "$(mirror_url "$pref" "https://github.com/${REPO}/releases.atom")" 2>/dev/null \
+        v=$(curl ${CURL_IPV} -Lsk --max-time 20 "$(mirror_url "$pref" "https://github.com/${REPO}/releases.atom")" 2>/dev/null \
             | grep -o '<title>[^<]*</title>' | sed -n '2{s|<title>||;s|</title>||;p}')
         [[ -n "$v" ]] && { printf '%s' "$v"; return; }
     done
-    curl -Lsk --max-time 15 "https://api.github.com/repos/${REPO}/releases/latest" 2>/dev/null \
+    curl ${CURL_IPV} -Lsk --max-time 15 "https://api.github.com/repos/${REPO}/releases/latest" 2>/dev/null \
         | grep '"tag_name":' | sed -E 's/.*"([^"]+)".*/\1/'
 }
 
