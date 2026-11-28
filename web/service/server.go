@@ -181,7 +181,18 @@ func httpGetWithTimeout(url string, timeout time.Duration) (*http.Response, erro
 }
 
 func (s *ServerService) GetXrayVersions() ([]string, error) {
-	url := "https://api.github.com/repos/XTLS/Xray-core/releases"
+	versions, err := s.getXrayVersionsFrom("https://api.github.com/repos/XTLS/Xray-core/releases")
+	if err == nil && len(versions) > 0 {
+		return versions, nil
+	}
+	// 上游 API 不可用时，回退到自有仓库的内核镜像
+	if repo := os.Getenv("XUI_XRAY_REPO"); repo != "" {
+		return s.getXrayVersionsFrom(fmt.Sprintf("https://api.github.com/repos/%s/releases?per_page=100", repo))
+	}
+	return versions, err
+}
+
+func (s *ServerService) getXrayVersionsFrom(url string) ([]string, error) {
 	resp, err := httpGetWithTimeout(url, 30*time.Second)
 	if err != nil {
 		return nil, err
@@ -202,7 +213,15 @@ func (s *ServerService) GetXrayVersions() ([]string, error) {
 	}
 	versions := make([]string, 0, len(releases))
 	for _, release := range releases {
-		versions = append(versions, release.TagName)
+		tag := release.TagName
+		// 自有仓库的镜像 tag 形如 xray-v26.11.9，对外还原成官方写法
+		if len(tag) > len("xray-") && tag[:5] == "xray-" {
+			tag = tag[5:]
+			if len(tag) > 0 && tag[0] != 'v' {
+				tag = "v" + tag
+			}
+		}
+		versions = append(versions, tag)
 	}
 	return versions, nil
 }
