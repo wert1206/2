@@ -158,11 +158,6 @@ do_install() {
         cp -f "$PKG" "$pkg"
         if [[ -z "$VERSION" ]]; then
             VERSION="本地包"
-            # 能读到包内程序的版本号就用真实版本
-            if [[ -x "$tmp/x-ui/x-ui" ]]; then
-                v=$("$tmp/x-ui/x-ui" -v 2>/dev/null | head -1 | tr -d '\r')
-                [[ -n "$v" ]] && VERSION="$v"
-            fi
         fi
         log "使用本地安装包: $PKG"
     else
@@ -192,6 +187,12 @@ do_install() {
     chmod +x "$PREFIX/x-ui" "$PREFIX/bin/xray-linux-${arch}" 2>/dev/null
     [[ -f "$PREFIX/x-ui.sh" ]] && chmod +x "$PREFIX/x-ui.sh"
     log "已解包到 $PREFIX"
+
+    # 本地包：用包内程序的真实版本号替换占位
+    if [[ "$VERSION" == "本地包" && -x "$PREFIX/x-ui" ]]; then
+        pkg_v=$("$PREFIX/x-ui" -v 2>/dev/null | head -1 | tr -d '\r')
+        [[ -n "$pkg_v" ]] && VERSION="$pkg_v"
+    fi
 
     # 账号/密码/端口：命令行指定 > 全新安装默认 admin/admin + 8888 > 升级保留
     local fresh=1
