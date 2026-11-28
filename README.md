@@ -7,7 +7,7 @@
 
 支持单端口多用户、多协议的 xray 面板，究极缝合怪    
 通过免费的Telegram bot方便快捷地进行监控、管理你的代理服务  
-&#x26A1;`xtls-rprx-vision`与`reality`快速入手请看[这里](https://github.com/wert1206/2/wiki/%E8%8A%82%E7%82%B9%E9%85%8D%E7%BD%AE)  
+&#x26A1;`xtls-rprx-vision`与`reality`快速入手请看[这里](https://github.com/FranzKafkaYu/x-ui/wiki/%E8%8A%82%E7%82%B9%E9%85%8D%E7%BD%AE)  
 
 # 文档目录  
 - [功能介绍](#功能介绍)  
@@ -29,8 +29,8 @@
 - Telegram bot通知、控制功能
 - 更多高级配置项，详见面板 
 
-:bulb:具体**使用、配置细节以及问题排查**请点击这里:point_right:[WIKI](https://github.com/wert1206/2/wiki):point_left:  
- Specific **Usages、Configurations and Debug** please refer to [WIKI](https://github.com/wert1206/2/wiki)    
+:bulb:具体**使用、配置细节以及问题排查**请点击这里:point_right:[WIKI](https://github.com/FranzKafkaYu/x-ui/wiki):point_left:  
+ Specific **Usages、Configurations and Debug** please refer to [WIKI](https://github.com/FranzKafkaYu/x-ui/wiki)    
 # 一键安装
 在安装前请确保你的系统支持`bash`环境,且系统网络正常  
 
@@ -40,9 +40,9 @@
 bash <(curl -Ls https://raw.githubusercontent.com/wert1206/2/main/install.sh)
 ```    
 
-> 提示：`raw.githubusercontent.com` 对 `main` 这类分支地址有约 5 分钟 CDN 缓存（响应头 `cache-control: max-age=300`）。如果刚推送了改动、执行后看到的还是旧脚本的行为，加个随机参数绕开缓存，或直接用提交号地址：
+> 提示：`raw.githubusercontent.com` 对 `main` 这类分支地址有约 5 分钟 CDN 缓存（响应头 `cache-control: max-age=300`）。如果刚推送了改动、执行后看到的还是旧脚本的行为，把地址里的 `main` 换成对应的提交号（提交号内容不可变，不会命中旧缓存）：
 ```
-bash <(curl -Ls "https://raw.githubusercontent.com/wert1206/2/main/install.sh?t=$(date +%s)")
+bash <(curl -Ls https://raw.githubusercontent.com/wert1206/2/<提交号>/install.sh)
 ```
 For English Users,please use the following command to install English supported version:  
 ```
@@ -371,4 +371,4 @@ VPS推送可关注电报[频道](https://t.me/VpsReStockAlert)
 
 ## Stargazers over time
 
-[![Stargazers over time](https://starchart.cc/wert1206/2.svg)](https://starchart.cc/wert1206/2)
+[![Stars](https://img.shields.io/github/stars/wert1206/2?style=social)](https://github.com/wert1206/2/stargazers)
