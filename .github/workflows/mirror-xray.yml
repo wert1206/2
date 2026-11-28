@@ -1,0 +1,56 @@
+name: Mirror Xray cores
+
+on:
+  workflow_dispatch:
+    inputs:
+      versions:
+        description: "要镜像的版本，逗号分隔（带 v），留空则镜像最新 8 个"
+        required: false
+        default: ""
+  schedule:
+    - cron: "0 3 * * 1"
+
+permissions:
+  contents: write
+
+jobs:
+  mirror:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Resolve versions
+        id: ver
+        run: |
+          set -euo pipefail
+          INPUT="${{ inputs.versions }}"
+          if [ -n "${INPUT}" ]; then
+            LIST="$(echo "${INPUT}" | tr ',' ' ')"
+          else
+            LIST="$(curl -fsSL "https://api.github.com/repos/XTLS/Xray-core/releases?per_page=8" \
+              | grep -o '"tag_name": *"[^"]*"' | head -8 | sed 's/.*"\(v[^"]*\)"/\1/' | tr '\n' ' ')"
+          fi
+          echo "镜像版本: ${LIST}"
+          echo "list=${LIST}" >> "$GITHUB_OUTPUT"
+
+      - name: Mirror each version
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          for V in ${{ steps.ver.outputs.list }}; do
+            TAG="xray-${V}"
+            if gh release view "${TAG}" --repo "${REPO}" >/dev/null 2>&1; then
+              echo "已存在，跳过 ${TAG}"
+              continue
+            fi
+            mkdir -p "dl/${TAG}"
+            curl -fsSL -o "dl/${TAG}/Xray-linux-64.zip" \
+              "https://github.com/XTLS/Xray-core/releases/download/${V}/Xray-linux-64.zip"
+            curl -fsSL -o "dl/${TAG}/Xray-linux-arm64-v8a.zip" \
+              "https://github.com/XTLS/Xray-core/releases/download/${V}/Xray-linux-arm64-v8a.zip"
+            gh release create "${TAG}" --repo "${REPO}" \
+              --title "Xray ${V}" \
+              --notes "Xray-core ${V} 官方产物镜像，供 x-ui 面板切换版本时从自有仓库拉取。资产名与官方一致。" \
+              "dl/${TAG}/Xray-linux-64.zip" "dl/${TAG}/Xray-linux-arm64-v8a.zip"
+            echo "已镜像 ${TAG}"
+          done

@@ -224,7 +224,13 @@ func (s *ServerService) downloadXRay(version string) (string, error) {
 	}
 
 	fileName := fmt.Sprintf("Xray-%s-%s.zip", osName, arch)
-	url := fmt.Sprintf("%shttps://github.com/XTLS/Xray-core/releases/download/%s/%s", ghMirrorPrefix(), version, fileName)
+	var url string
+	if repo := os.Getenv("XUI_XRAY_REPO"); repo != "" {
+		// 使用自己的仓库镜像内核：tag 形如 xray-v26.11.9，资产名与官方一致
+		url = fmt.Sprintf("%shttps://github.com/%s/releases/download/xray-%s/%s", ghMirrorPrefix(), repo, version, fileName)
+	} else {
+		url = fmt.Sprintf("%shttps://github.com/XTLS/Xray-core/releases/download/%s/%s", ghMirrorPrefix(), version, fileName)
+	}
 	resp, err := httpGetWithTimeout(url, 180*time.Second)
 	if err != nil {
 		return "", err
