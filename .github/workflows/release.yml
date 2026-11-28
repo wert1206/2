@@ -60,6 +60,20 @@ jobs:
           file build/x-ui-amd64 build/x-ui-arm64
           ls -lh build/
 
+      - name: Fetch latest Xray core
+        run: |
+          set -euo pipefail
+          TAG=$(curl -sIL -o /dev/null -w '%{url_effective}' https://github.com/XTLS/Xray-core/releases/latest | sed 's#.*/tag/##')
+          echo "Xray tag: ${TAG}"
+          mkdir -p build/xray/amd64 build/xray/arm64
+          curl -fsSL -o /tmp/x-amd64.zip "https://github.com/XTLS/Xray-core/releases/download/${TAG}/Xray-linux-64.zip"
+          curl -fsSL -o /tmp/x-arm64.zip "https://github.com/XTLS/Xray-core/releases/download/${TAG}/Xray-linux-arm64-v8a.zip"
+          unzip -o -q /tmp/x-amd64.zip -d build/xray/amd64
+          unzip -o -q /tmp/x-arm64.zip -d build/xray/arm64
+          chmod +x build/xray/amd64/xray build/xray/arm64/xray
+          build/xray/amd64/xray -version | head -1
+          echo "XRAY_TAG=${TAG}" >> "$GITHUB_ENV"
+
       - name: Package archives
         run: |
           set -euo pipefail
@@ -71,8 +85,8 @@ jobs:
             cp x-ui.service pkg/x-ui/
             cp "${script}" pkg/x-ui/
             chmod +x "pkg/x-ui/${script}"
-            cp "bin/xray-linux-${arch}" pkg/x-ui/bin/
-            cp bin/geoip.dat bin/geosite.dat pkg/x-ui/bin/
+            cp "build/xray/${arch}/xray" "pkg/x-ui/bin/xray-linux-${arch}"
+            cp "build/xray/${arch}/geoip.dat" "build/xray/${arch}/geosite.dat" pkg/x-ui/bin/
             chmod +x "pkg/x-ui/bin/xray-linux-${arch}"
             tar -czf "x-ui-linux-${arch}${suffix}.tar.gz" -C pkg x-ui
             echo "--- x-ui-linux-${arch}${suffix}.tar.gz ---"

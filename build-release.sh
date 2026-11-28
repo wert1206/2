@@ -37,8 +37,13 @@ package_one() {
   cp x-ui.service "dist/pkg/x-ui/"
   cp "$script" "dist/pkg/x-ui/"
   chmod +x "dist/pkg/x-ui/$script"
-  cp "bin/xray-linux-${arch}" "dist/pkg/x-ui/bin/"
-  cp bin/geoip.dat bin/geosite.dat "dist/pkg/x-ui/bin/"
+  if [ -d "dist/xray/${arch}" ]; then
+    cp "dist/xray/${arch}/xray" "dist/pkg/x-ui/bin/xray-linux-${arch}"
+    cp "dist/xray/${arch}/geoip.dat" "dist/xray/${arch}/geosite.dat" "dist/pkg/x-ui/bin/"
+  else
+    cp "bin/xray-linux-${arch}" "dist/pkg/x-ui/bin/"
+    cp bin/geoip.dat bin/geosite.dat "dist/pkg/x-ui/bin/"
+  fi
   tar -czf "dist/x-ui-linux-${arch}${suffix}.tar.gz" -C "dist/pkg" x-ui
   echo "    产出 x-ui-linux-${arch}${suffix}.tar.gz"
 }

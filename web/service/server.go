@@ -170,9 +170,19 @@ func (s *ServerService) GetStatus(lastStatus *Status) *Status {
 	return status
 }
 
+func ghMirrorPrefix() string {
+	prefix := os.Getenv("XUI_GH_MIRROR")
+	return prefix
+}
+
+func httpGetWithTimeout(url string, timeout time.Duration) (*http.Response, error) {
+	client := &http.Client{Timeout: timeout}
+	return client.Get(url)
+}
+
 func (s *ServerService) GetXrayVersions() ([]string, error) {
-	url := "https://api.github.com/repos/XTLS/Xray-core/releases"
-	resp, err := http.Get(url)
+	url := ghMirrorPrefix() + "https://api.github.com/repos/XTLS/Xray-core/releases"
+	resp, err := httpGetWithTimeout(url, 30*time.Second)
 	if err != nil {
 		return nil, err
 	}
@@ -214,12 +224,15 @@ func (s *ServerService) downloadXRay(version string) (string, error) {
 	}
 
 	fileName := fmt.Sprintf("Xray-%s-%s.zip", osName, arch)
-	url := fmt.Sprintf("https://github.com/XTLS/Xray-core/releases/download/%s/%s", version, fileName)
-	resp, err := http.Get(url)
+	url := fmt.Sprintf("%shttps://github.com/XTLS/Xray-core/releases/download/%s/%s", ghMirrorPrefix(), version, fileName)
+	resp, err := httpGetWithTimeout(url, 180*time.Second)
 	if err != nil {
 		return "", err
 	}
 	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		return "", fmt.Errorf("下载 %s 失败：HTTP %d", fileName, resp.StatusCode)
+	}
 
 	os.Remove(fileName)
 	file, err := os.Create(fileName)
