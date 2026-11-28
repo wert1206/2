@@ -156,7 +156,14 @@ do_install() {
         [[ -f "$PKG" ]] || die "找不到本地安装包: $PKG"
         pkg="$tmp/$(basename "$PKG")"
         cp -f "$PKG" "$pkg"
-        [[ -n "$VERSION" ]] || VERSION="本地包"
+        if [[ -z "$VERSION" ]]; then
+            VERSION="本地包"
+            # 能读到包内程序的版本号就用真实版本
+            if [[ -x "$tmp/x-ui/x-ui" ]]; then
+                v=$("$tmp/x-ui/x-ui" -v 2>/dev/null | head -1 | tr -d '\r')
+                [[ -n "$v" ]] && VERSION="$v"
+            fi
+        fi
         log "使用本地安装包: $PKG"
     else
         if [[ -z "$VERSION" ]]; then
