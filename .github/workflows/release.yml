@@ -53,11 +53,17 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p build
+          # 静态链接：不依赖目标机 glibc，CentOS 7（glibc 2.17）也能跑
           CGO_ENABLED=1 GOOS=linux GOARCH=amd64 CC=gcc \
-            go build -trimpath -o build/x-ui-amd64 main.go
+            go build -trimpath -tags netgo \
+            -ldflags '-linkmode external -extldflags "-static"' \
+            -o build/x-ui-amd64 main.go
           CGO_ENABLED=1 GOOS=linux GOARCH=arm64 CC=aarch64-linux-gnu-gcc \
-            go build -trimpath -o build/x-ui-arm64 main.go
+            go build -trimpath -tags netgo \
+            -ldflags '-linkmode external -extldflags "-static"' \
+            -o build/x-ui-arm64 main.go
           file build/x-ui-amd64 build/x-ui-arm64
+          ldd build/x-ui-amd64 2>&1 | head -2 || true
           ls -lh build/
 
       - name: Fetch latest Xray core

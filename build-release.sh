@@ -25,8 +25,11 @@ printf '%s' "$VERSION" > config/version
 build_one() {
   local arch="$1" cc="$2"
   echo "==> 编译 $arch"
+  # 静态链接，兼容 CentOS 7 等老 glibc 系统
   CGO_ENABLED=1 GOOS=linux GOARCH="$arch" CC="$cc" \
-    go build -trimpath -o "dist/x-ui-${arch}" main.go
+    go build -trimpath -tags netgo \
+    -ldflags '-linkmode external -extldflags "-static"' \
+    -o "dist/x-ui-${arch}" main.go
 }
 
 package_one() {
