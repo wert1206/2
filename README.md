@@ -293,6 +293,18 @@ journalctl -u x-ui -n 50 --no-pager
 
 **升级后配置丢失**：数据在 `/etc/x-ui/x-ui.db`，升级脚本不会删它。重装前先备份这个文件。
 
+**CentOS 7 上面板起不来，日志报 `GLIBC_2.28 not found`**
+
+旧版本（`0.3.4.8` 及以前）在 Ubuntu 高版本镜像里编译，依赖 glibc 2.28+，CentOS 7 只有 2.17，直接拒绝运行。换 `0.3.4.9+` 的静态包即可：
+
+```bash
+curl -4 -L -o /tmp/x.tgz https://ghproxy.net/https://github.com/wert1206/2/releases/download/0.3.4.9/x-ui-linux-amd64.tar.gz
+tar -xzf /tmp/x.tgz -C /tmp && cp /tmp/x-ui/x-ui /usr/local/x-ui/x-ui && chmod +x /usr/local/x-ui/x-ui
+systemctl restart x-ui && systemctl is-active x-ui
+```
+
+判断依据：`/usr/local/x-ui/x-ui -v` 直接报 `version 'GLIBC_2.28' not found`，就是这个问题，跟配置无关。
+
 **装完必须做的事**：改密码、限制面板端口来源 IP、按需开启 HTTPS。
 
 ## 自己发版
@@ -333,6 +345,7 @@ git push origin 0.3.4.9
 
 - 内存：最低 128MB，建议 256MB+
 - 系统：CentOS 7+ / Ubuntu 16+ / Debian 8+
+- 兼容性：`0.3.4.9` 起主程序改为**静态编译**，不再依赖系统 glibc，CentOS 7（glibc 2.17）可正常启动；更早的版本在 CentOS 7 上会报 `GLIBC_2.28 not found`，请升级到 `0.3.4.9+`
 
 ## 致谢
 
