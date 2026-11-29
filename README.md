@@ -130,14 +130,18 @@ export XUI_DEFAULT_USER=admin XUI_DEFAULT_PASS=你的密码 XUI_DEFAULT_PORT=888
 ```bash
 cd /root
 tar -xzf x-ui-linux-amd64.tar.gz
+rm -rf /usr/local/x-ui          # 只删程序目录，/etc/x-ui/x-ui.db 保留
 mv x-ui /usr/local/
 cd /usr/local/x-ui
-chmod +x x-ui bin/xray-linux-amd64
+chmod +x x-ui bin/xray-linux-amd64 x-ui.sh
+ln -sf /usr/local/x-ui/x-ui.sh /usr/bin/x-ui     # 没有这行，x-ui 命令用不了
 cp x-ui.service /etc/systemd/system/
 ./x-ui setting -username admin -password admin -port 8888
 systemctl daemon-reload
 systemctl enable --now x-ui
 ```
+
+三个容易踩的点：`mv x-ui /usr/local/` 在已装过的机器上会变成 `/usr/local/x-ui/x-ui` 嵌套，所以先 `rm -rf`；包里的 `x-ui.sh` 是菜单脚本，不装它 `x-ui` 命令不可用；数据在 `/etc/x-ui/x-ui.db`，删程序目录不影响节点和账号。
 
 ## 升级 / 重装 / 卸载
 
