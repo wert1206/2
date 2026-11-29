@@ -289,6 +289,14 @@ journalctl -u x-ui -n 50 --no-pager
 
 服务正常但外网访问不了，多半是安全组 / 防火墙没放行端口；另外别忘了路径：`http://IP:8888/你的根路径`，根路径用 `x-ui` 菜单第 7 项查看。
 
+**菜单第 7 项报 `flag provided but not defined: -show`**
+
+`0.3.5.0` 之前的包主程序没实现 `setting -show`，菜单读不到面板信息。升级到 `0.3.5.0+` 即可正常显示端口与根路径；临时也可直接看库：
+
+```bash
+sqlite3 /etc/x-ui/x-ui.db "select key,value from settings where key='webPort'"
+```
+
 **忘了账号密码**：`x-ui` 菜单第 4 项可重置，或直接 `x-ui setting -username admin -password admin`。
 
 **端口被占用**：`x-ui setting -port 8443` 换一个，再 `systemctl restart x-ui`。
@@ -308,6 +316,18 @@ systemctl restart x-ui && systemctl is-active x-ui
 ```
 
 判断依据：`/usr/local/x-ui/x-ui -v` 直接报 `version 'GLIBC_2.28' not found`，就是这个问题，跟配置无关。
+
+**CentOS 7 装了 iptables 规则，外网还是打不开**
+
+CentOS 7 常预置 `INPUT DROP` 的 iptables 规则，只放行了 22/80/443 等。确认并放行面板端口：
+
+```bash
+iptables -S INPUT | grep -E "dport (8888|你的端口)"
+iptables -I INPUT -p tcp --dport 8888 -j ACCEPT
+service iptables save 2>/dev/null || iptables-save > /etc/sysconfig/iptables
+```
+
+阿里云还要在安全组入方向放行同一端口，两层都通才访问得到。
 
 **装完必须做的事**：改密码、限制面板端口来源 IP、按需开启 HTTPS。
 
