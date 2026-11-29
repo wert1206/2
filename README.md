@@ -305,6 +305,19 @@ sqlite3 /etc/x-ui/x-ui.db "select key,value from settings where key='webPort'"
 
 **升级后配置丢失**：数据在 `/etc/x-ui/x-ui.db`，升级脚本不会删它。重装前先备份这个文件。
 
+**xray 状态 error，日志 `bind: address already in use`**
+
+切换版本后 xray 没起来，多半是节点端口被别的程序占了（80/443 最常见，nginx、apache 或旧的代理进程）。先看是谁：
+
+```bash
+ss -ltnp | grep ':80 '        # 换成你的节点端口
+```
+
+- 占端口的是 nginx 且只是默认页：`systemctl stop nginx && systemctl disable nginx`，再 `systemctl restart x-ui`
+- 占端口的服务还要用：在面板里把该入站的端口改成空闲端口（如 8443），客户端同步改端口
+
+切换内核本身不影响配置，报错只是因为重启时重新绑定端口失败。
+
 **CentOS 7 上面板起不来，日志报 `GLIBC_2.28 not found`**
 
 旧版本（`0.3.4.8` 及以前）在 Ubuntu 高版本镜像里编译，依赖 glibc 2.28+，CentOS 7 只有 2.17，直接拒绝运行。换 `0.3.4.9+` 的静态包即可：
