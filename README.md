@@ -2,6 +2,18 @@
 
 简体中文 | [English](./README_EN.md)
 
+都是复制过来的，不是本人的，我啥都不会
+都是复制过来的，不是本人的，我啥都不会
+They are all copied, not mine. I don't know anything
+They are all copied, not mine. I don't know anything
+
+
+
+
+
+
+
+
 ![Release](https://img.shields.io/github/v/release/wert1206/2?label=release)
 ![Stars](https://img.shields.io/github/stars/wert1206/2?style=social)
 
